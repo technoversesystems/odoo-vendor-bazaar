@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- link on /my -->
+    <template id="portal_my_home_seller" inherit_id="portal.portal_my_home" name="Seller Dashboard link">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="me" t-value="request.env.user.partner_id.sudo()"/>
+            <div t-if="me.is_seller and me.seller_state == 'approved'" class="alert alert-info d-flex justify-content-between align-items-center">
+                <span><i class="fa fa-shopping-bag me-2"/>You are a seller on this marketplace.</span>
+                <a href="/my/seller" class="btn btn-primary btn-sm">Seller Dashboard</a>
+            </div>
+            <div class="mb-3"><a href="/my/returns"><i class="fa fa-undo me-1"/>Return a product</a></div>
+        </xpath>
+    </template>
+
+    <!-- shared page frame with tabs -->
+    <template id="portal_seller_layout" name="Seller Portal Layout">
+        <!-- keep the page body before calling portal_layout (nested t-out="0" differs on old versions) -->
+        <t t-set="seller_page_body"><t t-out="0"/></t>
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
+                <h3 class="mb-0" t-out="seller.seller_shop_name or seller.name"/>
+                <ul class="nav nav-pills">
+                    <li class="nav-item"><a t-attf-class="nav-link #{tab == 'home' and 'active' or ''}" href="/my/seller">Dashboard</a></li>
+                    <li class="nav-item"><a t-attf-class="nav-link #{tab == 'products' and 'active' or ''}" href="/my/seller/products">Products</a></li>
+                    <li class="nav-item"><a t-attf-class="nav-link #{tab == 'orders' and 'active' or ''}" href="/my/seller/orders">Orders</a></li>
+                    <li class="nav-item"><a t-attf-class="nav-link #{tab == 'coupons' and 'active' or ''}" href="/my/seller/coupons">Coupons</a></li>
+                    <li class="nav-item"><a t-attf-class="nav-link #{tab == 'questions' and 'active' or ''}" href="/my/seller/questions">Questions</a></li>
+                    <li class="nav-item"><a t-attf-class="nav-link #{tab == 'wallet' and 'active' or ''}" href="/my/seller/wallet">Wallet</a></li>
+                </ul>
+            </div>
+            <div t-if="error" class="alert alert-danger" t-out="error"/>
+            <div t-if="message" class="alert alert-success" t-out="message"/>
+            <t t-out="seller_page_body"/>
+        </t>
+    </template>
+
+    <template id="portal_seller_dashboard" name="Seller Dashboard">
+        <t t-call="vendor_bazaar.portal_seller_layout">
+            <t t-set="tab" t-value="'home'"/>
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3"><div class="card card-body text-center">
+                    <div class="fs-3 fw-bold" t-out="stats['to_ship']"/><div class="text-muted">Orders to ship</div></div></div>
+                <div class="col-6 col-md-3"><div class="card card-body text-center">
+                    <div class="fs-3 fw-bold" t-out="stats['sales']" t-options="{'widget': 'monetary', 'display_currency': seller.vb_currency_id}"/><div class="text-muted">Total sales</div></div></div>
+                <div class="col-6 col-md-3"><div class="card card-body text-center">
+                    <div class="fs-3 fw-bold" t-out="seller.vb_balance" t-options="{'widget': 'monetary', 'display_currency': seller.vb_currency_id}"/><div class="text-muted">Available balance</div></div></div>
+                <div class="col-6 col-md-3"><div class="card card-body text-center">
+                    <div class="fs-3 fw-bold"><t t-out="stats['products']"/> <small t-if="stats['pending_products']" class="text-warning fs-6">(<t t-out="stats['pending_products']"/> waiting)</small></div><div class="text-muted">Products</div></div></div>
+            </div>
+            <h5>Latest orders</h5>
+            <t t-call="vendor_bazaar.portal_seller_order_table"/>
+        </t>
+    </template>
+
+    <template id="portal_seller_order_table" name="Seller order table">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th class="text-end">Amount</th><th class="text-end">Your earning</th><th>Status</th></tr></thead>
+            <tbody>
+                <tr t-foreach="orders" t-as="o">
+                    <td><a t-attf-href="/my/seller/order/#{o.id}" t-out="o.name"/></td>
+                    <td t-out="o.date_order" t-options="{'widget': 'date'}"/>
+                    <td t-out="o.partner_id.name"/>
+                    <td class="text-end"><span t-field="o.amount_total"/></td>
+                    <td class="text-end"><span t-field="o.amount_earning"/></td>
+                    <td><span class="badge text-bg-secondary" t-field="o.state"/></td>
+                </tr>
+                <tr t-if="not orders"><td colspan="6" class="text-muted">No orders yet.</td></tr>
+            </tbody>
+        </table>
+    </template>
+
+    <template id="portal_seller_orders" name="Seller Orders">
+        <t t-call="vendor_bazaar.portal_seller_layout">
+            <t t-set="tab" t-value="'orders'"/>
+            <t t-call="vendor_bazaar.portal_seller_order_table"/>
+        </t>
+    </template>
+
+    <template id="portal_seller_order" name="Seller Order">
+        <t t-call="vendor_bazaar.portal_seller_layout">
+            <t t-set="tab" t-value="'orders'"/>
+            <div class="card card-body">
+                <div class="d-flex justify-content-between">
+                    <h4 t-out="order.name"/>
+                    <span class="badge text-bg-secondary fs-6" t-field="order.state"/>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6"><b>Ship to</b>
+                        <div t-field="order.partner_shipping_id" t-options="{'widget': 'contact', 'fields': ['name', 'address', 'phone']}"/></div>
+                    <div class="col-md-6"><b>Order date</b>: <span t-field="order.date_order"/><br/>
+                        <b>Ship by</b>: <span t-field="order.ship_by"/> <span t-if="order.is_late" class="badge text-bg-danger">Late</span><br/>
+                        <t t-if="order.tracking_ref"><b>Tracking</b>: <t t-out="order.carrier_name or ''"/>
+                            <a t-if="order.tracking_url" t-att-href="order.tracking_url" target="_blank" t-out="order.tracking_ref"/>
+                            <t t-else="" t-out="order.tracking_ref"/></t></div>
+                </div>
+                <table class="table table-sm">
+                    <thead><tr><th>Product</th><th class="text-end">Quantity</th><th class="text-end">Amount</th><th class="text-end">Commission</th><th class="text-end">Your earning</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="order.line_ids" t-as="l">
+                            <td t-out="l.product_id.display_name"/>
+                            <td class="text-end" t-out="l.product_uom_qty"/>
+                            <td class="text-end"><span t-field="l.price_subtotal"/></td>
+                            <td class="text-end"><span t-field="l.vb_commission_amount"/></td>
+                            <td class="text-end"><span t-field="l.vb_seller_earning"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <form method="post" class="d-flex flex-wrap gap-2 align-items-end">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <button t-if="order.state == 'new'" name="action" value="accept" class="btn btn-primary">Accept</button>
+                    <button t-if="order.state in ('new', 'accepted')" name="action" value="pack" class="btn btn-secondary">Packed</button>
+                    <t t-if="order.state in ('new', 'accepted', 'packed')">
+                        <input name="carrier" class="form-control w-auto" placeholder="Carrier (e.g. DHL)"/>
+                        <input name="tracking_ref" class="form-control w-auto" placeholder="Tracking number"/>
+                        <button name="action" value="ship" class="btn btn-success">Shipped</button>
+                        <button name="action" value="cancel" class="btn btn-outline-danger">Cancel</button>
+                    </t>
+                </form>
+                <t t-if="order.return_ids">
+                    <h5 class="mt-4">Returns</h5>
+                    <div t-foreach="order.return_ids" t-as="r" class="border rounded p-2 mb-2">
+                        <b t-out="r.name"/> - <t t-out="r.line_id.product_id.display_name"/> x <t t-out="r.quantity"/>
+                        <span class="badge text-bg-secondary" t-field="r.state"/>
+                        <div class="small" t-out="r.reason"/>
+                        <form method="post" t-attf-action="/my/seller/return/#{r.id}" class="mt-1 d-flex gap-1">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button t-if="r.state == 'requested'" name="action" value="approve" class="btn btn-sm btn-primary">Approve</button>
+                            <button t-if="r.state == 'approved'" name="action" value="received" class="btn btn-sm btn-secondary">Item Received</button>
+                            <button t-if="r.state in ('requested', 'approved')" name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_seller_products" name="Seller Products">
+        <t t-call="vendor_bazaar.portal_seller_layout">
+            <t t-set="tab" t-value="'products'"/>
+            <a href="/my/seller/product/new" class="btn btn-primary mb-3"><i class="fa fa-plus"/> New Product</a>
+            <table class="table table-sm align-middle">
+                <thead><tr><th/><th>Product</th><th class="text-end">Price</th><th class="text-end">In stock</th><th>Status</th><th>Add stock</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="products" t-as="p">
+                        <td><img t-att-src="'/web/image/product.template/%s/image_128' % p.id" style="width:40px;height:40px;object-fit:cover"/></td>
+                        <td><a t-attf-href="/my/seller/product/#{p.id}" t-out="p.name"/>
+                            <div t-if="p.vb_state == 'rejected'" class="small text-danger" t-out="p.vb_reject_reason"/></td>
+                        <td class="text-end"><span t-field="p.list_price"/></td>
+                        <td class="text-end" t-out="p.qty_available"/>
+                        <td><span class="badge text-bg-secondary" t-field="p.vb_state"/></td>
+                        <td>
+                            <form method="post" t-attf-action="/my/seller/product/#{p.id}/stock" class="d-flex gap-1">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <input name="quantity" type="number" min="1" class="form-control form-control-sm" style="width:80px"/>
+                                <button class="btn btn-sm btn-outline-primary">Request</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr t-if="not products"><td colspan="6" class="text-muted">No products yet.</td></tr>
+                </tbody>
+            </table>
+        </t>
+    </template>
+
+    <template id="portal_seller_product_form" name="Seller Product Form">
+        <t t-call="vendor_bazaar.portal_seller_layout">
+            <t t-set="tab" t-value="'products'"/>
+            <form method="post" enctype="multipart/form-data" class="card card-body" style="max-width:640px">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <h4 t-out="product and product.name or 'New Product'"/>
+                <p t-if="product and product.vb_state == 'approved'" class="small text-muted">Saving changes sends the product for approval again.</p>
+                <label class="form-label">Name</label>
+                <input name="name" class="form-control mb-2" required="1" t-att-value="product and product.name"/>
+                <div class="row">
+                    <div class="col"><label class="form-label">Price</label>
+                        <input name="list_price" type="number" step="0.01" class="form-control mb-2" t-att-value="product and product.list_price"/></div>
+                    <div class="col"><label class="form-label">SKU</label>
+                        <input name="default_code" class="form-control mb-2" t-att-value="product and product.default_code"/></div>
+                </div>
+                <label class="form-label">Category</label>
+                <select name="categ_id" class="form-select mb-2">
+                    <t t-foreach="categories" t-as="c">
+                        <option t-att-value="c.id" t-att-selected="product and product.categ_id == c" t-out="c.complete_name"/>
+                    </t>
+                </select>
+                <label class="form-label">Description</label>
+                <textarea name="description_sale" class="form-control mb-2" rows="4" t-out="product and product.description_sale or ''"/>
+                <label class="form-label">Image</label>
+                <input name="image" type="file" accept="image/*" class="form-control mb-3"/>
+                <div><button class="btn btn-primary">Save</button> <a href="/my/seller/products" class="btn btn-link">Back</a></div>
+            </form>
+        </t>
+    </template>
+
+    <template id="portal_seller_wallet" name="Seller Wallet">
+        <t t-call="vendor_bazaar.portal_seller_layout">
+            <t t-set="tab" t-value="'wallet'"/>
+            <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': seller.vb_currency_id}"/>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4"><div class="card card-body"><div class="text-muted">Available</div><div class="fs-3 fw-bold" t-out="seller.vb_balance" t-options="money"/></div></div>
+                <div class="col-md-4"><div class="card card-body"><div class="text-muted">On hold (waiting period)</div><div class="fs-3" t-out="seller.vb_on_hold" t-options="money"/></div></div>
+                <div class="col-md-4"><div class="card card-body"><div class="text-muted">Paid out</div><div class="fs-3" t-out="seller.vb_paid" t-options="money"/></div></div>
+            </div>
+            <form method="post" class="d-flex gap-2 mb-4" style="max-width:420px">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <input name="amount" type="number" step="0.01" class="form-control" placeholder="Amount (empty = all)"/>
+                <button class="btn btn-primary text-nowrap">Request Payout</button>
+            </form>
+            <h5>Payouts</h5>
+            <table class="table table-sm">
+                <thead><tr><th>Payout</th><th>Requested</th><th>Status</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="seller.vb_payout_ids" t-as="p">
+                        <td t-out="p.name"/>
+                        <td t-out="p.create_date" t-options="{'widget': 'date'}"/>
+                        <td><span t-field="p.state"/></td>
+                        <td t-out="p.payment_ref or ''"/>
+                        <td class="text-end"><span t-field="p.amount"/></td>
+                    </tr>
+                    <tr t-if="not seller.vb_payout_ids"><td colspan="5" class="text-muted">No payouts yet.</td></tr>
+                </tbody>
+            </table>
+        </t>
+    </template>
+
+    <template id="portal_seller_coupons" name="Seller Coupons">
+        <t t-call="vendor_bazaar.portal_seller_layout">
+            <t t-set="tab" t-value="'coupons'"/>
+            <form method="post" class="row g-2 align-items-end mb-4">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <div class="col-6 col-md-2"><label class="form-label">Code</label><input name="code" class="form-control" required="1" placeholder="SUMMER10"/></div>
+                <div class="col-6 col-md-2"><label class="form-label">Discount %</label><input name="percent" type="number" step="0.01" value="10" class="form-control"/></div>
+                <div class="col-6 col-md-2"><label class="form-label">Min. order</label><input name="min_amount" type="number" step="0.01" class="form-control"/></div>
+                <div class="col-6 col-md-2"><label class="form-label">Valid until</label><input name="expiry_date" type="date" class="form-control"/></div>
+                <div class="col-6 col-md-2"><label class="form-label">Max uses</label><input name="max_uses" type="number" class="form-control"/></div>
+                <div class="col-6 col-md-2"><button class="btn btn-primary w-100">Add Coupon</button></div>
+            </form>
+            <table class="table table-sm">
+                <thead><tr><th>Code</th><th>Discount</th><th>Min. order</th><th>Valid until</th><th>Used</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="coupons" t-as="c">
+                        <td><b t-out="c.code"/></td>
+                        <td><t t-out="c.percent"/>%</td>
+                        <td t-out="c.min_amount"/>
+                        <td t-out="c.expiry_date or '-'"/>
+                        <td><t t-out="c.used_count"/><t t-if="c.max_uses"> / <t t-out="c.max_uses"/></t></td>
+                    </tr>
+                    <tr t-if="not coupons"><td colspan="5" class="text-muted">No coupons yet.</td></tr>
+                </tbody>
+            </table>
+        </t>
+    </template>
+
+    <template id="portal_seller_questions" name="Seller Questions">
+        <t t-call="vendor_bazaar.portal_seller_layout">
+            <t t-set="tab" t-value="'questions'"/>
+            <div t-foreach="questions" t-as="q" class="card card-body mb-2">
+                <div class="small text-muted"><t t-out="q.partner_id.name"/> - <t t-out="q.create_date" t-options="{'widget': 'date'}"/>
+                    <t t-if="q.product_id"> - <t t-out="q.product_id.name"/></t></div>
+                <p class="mb-2" t-out="q.question"/>
+                <p t-if="q.answer" class="mb-0 text-success"><b>Your answer:</b> <t t-out="q.answer"/></p>
+                <form t-else="" method="post" class="d-flex gap-2">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="question_id" t-att-value="q.id"/>
+                    <input name="answer" class="form-control" placeholder="Write your answer" required="1"/>
+                    <button class="btn btn-primary">Send</button>
+                </form>
+            </div>
+            <p t-if="not questions" class="text-muted">No questions yet.</p>
+        </t>
+    </template>
+
+    <template id="portal_customer_returns" name="My Returns">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <h3 class="mt-3">Returns</h3>
+            <div t-if="error" class="alert alert-danger" t-out="error"/>
+            <div t-if="message" class="alert alert-success" t-out="message"/>
+            <form t-if="orders" method="post" class="card card-body mb-4" style="max-width:560px">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <label class="form-label">Product</label>
+                <select name="line_id" class="form-select mb-2">
+                    <t t-foreach="orders" t-as="o">
+                        <t t-foreach="o.line_ids.filtered('vb_seller_id')" t-as="l">
+                            <option t-att-value="l.id"><t t-out="o.name"/> - <t t-out="l.product_id.display_name"/> (<t t-out="l.product_uom_qty"/>)</option>
+                        </t>
+                    </t>
+                </select>
+                <label class="form-label">Quantity</label>
+                <input name="quantity" type="number" min="1" value="1" class="form-control mb-2"/>
+                <label class="form-label">Reason</label>
+                <textarea name="reason" class="form-control mb-2" rows="3" required="1"/>
+                <div><button class="btn btn-primary">Request Return</button></div>
+            </form>
+            <p t-else="" class="text-muted">You have no delivered orders that can still be returned.</p>
+            <table t-if="returns" class="table table-sm">
+                <thead><tr><th>Return</th><th>Product</th><th>Quantity</th><th>Status</th><th class="text-end">Refund</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="returns" t-as="r">
+                        <td t-out="r.name"/>
+                        <td t-out="r.line_id.product_id.display_name"/>
+                        <td t-out="r.quantity"/>
+                        <td><span t-field="r.state"/></td>
+                        <td class="text-end"><span t-field="r.refund_amount"/></td>
+                    </tr>
+                </tbody>
+            </table>
+        </t>
+    </template>
+</odoo>
