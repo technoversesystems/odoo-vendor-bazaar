@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_seller_list" model="ir.ui.view">
+        <field name="name">vb.seller.list</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree decoration-warning="seller_state == 'pending'" decoration-muted="seller_state in ('denied', 'suspended')">
+                <field name="seller_shop_name"/>
+                <field name="name" string="Owner"/>
+                <field name="email"/>
+                <field name="country_id"/>
+                <field name="seller_docs_ok" widget="boolean"/>
+                <field name="seller_since"/>
+                <field name="seller_state" widget="badge" decoration-success="seller_state == 'approved'" decoration-warning="seller_state == 'pending'" decoration-danger="seller_state == 'denied'"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_seller_kanban" model="ir.ui.view">
+        <field name="name">vb.seller.kanban</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="seller_state" quick_create="false">
+                <field name="seller_state"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click d-flex gap-2 align-items-center">
+                            <field name="image_128" widget="image" options="{'size': [48, 48]}"/>
+                            <div>
+                                <b><field name="seller_shop_name"/></b>
+                                <div class="text-muted small"><field name="name"/> - <field name="country_id"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_seller_form" model="ir.ui.view">
+        <field name="name">vb.seller.form</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form string="Seller">
+                <header>
+                    <button name="action_seller_submit" type="object" string="Submit Application" attrs="{'invisible': [('seller_state', '!=', 'draft')]}"/>
+                    <button name="action_seller_approve" type="object" string="Approve" class="btn-primary" attrs="{'invisible': [('seller_state', 'not in', ['pending', 'denied', 'suspended'])]}"/>
+                    <button name="action_seller_deny" type="object" string="Deny" attrs="{'invisible': [('seller_state', 'not in', ['pending', 'approved'])]}"/>
+                    <button name="action_seller_suspend" type="object" string="Suspend" confirm="The seller can no longer sell until approved again. Continue?" attrs="{'invisible': [('seller_state', '!=', 'approved')]}"/>
+                    <button name="action_seller_reset" type="object" string="Back to Pending" attrs="{'invisible': [('seller_state', 'not in', ['denied', 'suspended'])]}"/>
+                    <field name="seller_state" widget="statusbar" statusbar_visible="draft,pending,approved"/>
+                </header>
+                <sheet>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                    <div class="oe_title">
+                        <label for="seller_shop_name"/>
+                        <h1><field name="seller_shop_name" placeholder="e.g. Karachi Crafts"/></h1>
+                        <field name="seller_tagline" placeholder="Short tagline shown on the shop page"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" attrs="{'invisible': [('seller_state', '!=', 'denied')]}">
+                        <b>Denied:</b> <field name="seller_deny_reason" readonly="1"/>
+                    </div>
+                    <group>
+                        <group string="Owner">
+                            <field name="name"/>
+                            <field name="email"/>
+                            <field name="phone"/>
+                            <field name="country_id"/>
+                            <field name="city"/>
+                            <field name="seller_user_id" readonly="1"/>
+                        </group>
+                        <group string="Shop">
+                            <field name="seller_slug"/>
+                            <field name="seller_since"/>
+                            <field name="seller_docs_ok"/>
+                            <field name="is_seller" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="About" name="about">
+                            <field name="seller_banner" widget="image" class="w-100"/>
+                            <field name="seller_description"/>
+                        </page>
+                        <page string="Documents" name="docs">
+                            <field name="seller_document_ids">
+                                <tree editable="bottom" decoration-success="state == 'verified'" decoration-danger="state == 'rejected'">
+                                    <field name="doc_type"/>
+                                    <field name="file" filename="name" widget="binary"/>
+                                    <field name="name" invisible="1"/>
+                                    <field name="note"/>
+                                    <field name="state"/>
+                                    <button name="action_verify" type="object" icon="fa-check" title="Verify" attrs="{'invisible': [('state', '=', 'verified')]}"/>
+                                    <button name="action_reject" type="object" icon="fa-times" title="Reject" attrs="{'invisible': [('state', '=', 'rejected')]}"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="view_seller_search" model="ir.ui.view">
+        <field name="name">vb.seller.search</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="seller_shop_name"/>
+                <field name="name"/>
+                <field name="email"/>
+                <filter name="pending" string="To Approve" domain="[('seller_state', '=', 'pending')]"/>
+                <filter name="approved" string="Approved" domain="[('seller_state', '=', 'approved')]"/>
+                <filter name="docs" string="Documents to check" domain="[('seller_document_ids.state', '=', 'new')]"/>
+                <group><filter name="g_state" string="Status" context="{'group_by': 'seller_state'}"/>
+                    <filter name="g_country" string="Country" context="{'group_by': 'country_id'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_sellers" model="ir.actions.act_window">
+        <field name="name">Sellers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_seller', '=', True)]</field>
+        <field name="context">{'default_is_seller': True, 'default_seller_state': 'draft', 'search_default_pending': 1}</field>
+        <field name="search_view_id" ref="view_seller_search"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_seller_kanban')}),
+                                      (0, 0, {'view_mode': 'tree', 'view_id': ref('view_seller_list')}),
+                                      (0, 0, {'view_mode': 'form', 'view_id': ref('view_seller_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No seller yet</p>
+            <p>Sellers apply from your website at /seller/signup, or create one here.</p>
+        </field>
+    </record>
+    <record id="view_deny_wizard" model="ir.ui.view">
+        <field name="name">vb.seller.deny.wizard.form</field>
+        <field name="model">vb.seller.deny.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Deny Seller">
+                <group>
+                    <field name="partner_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="reason_id" domain="[('scope', '=', 'seller')]"/>
+                    <field name="reason"/>
+                </group>
+                <footer>
+                    <button name="action_deny" type="object" string="Deny and Notify" class="btn-danger"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_deny_reasons" model="ir.actions.act_window">
+        <field name="name">Rejection Reasons</field>
+        <field name="res_model">vb.deny.reason</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+    <record id="view_settings_vb" model="ir.ui.view">
+        <field name="name">vb.settings</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <form string="Marketplace Settings" class="oe_form_configuration">
+                <header><button string="Save" type="object" name="execute" class="oe_highlight"/></header>
+                <sheet>
+                    <group string="Seller applications">
+                        <field name="vb_auto_approve"/>
+                        <field name="vb_require_documents"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_vb_settings" model="ir.actions.act_window">
+        <field name="name">Marketplace Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_settings_vb"/>
+        <field name="target">current</field>
+    </record>
+    <menuitem id="menu_root" name="Marketplace" sequence="45" groups="group_marketplace_manager" web_icon="vendor_bazaar,static/description/icon.png"/>
+    <menuitem id="menu_sellers" parent="menu_root" action="action_sellers" sequence="10"/>
+    <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="90"/>
+    <menuitem id="menu_settings" parent="menu_config" action="action_vb_settings" sequence="1"/>
+    <menuitem id="menu_reasons" parent="menu_config" action="action_deny_reasons" sequence="10"/>
+</odoo>
