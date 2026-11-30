@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_commission_rule_list" model="ir.ui.view">
+        <field name="name">vb.commission.rule.list</field>
+        <field name="model">vb.commission.rule</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="seller_id"/>
+                <field name="categ_id"/>
+                <field name="percent"/>
+                <field name="fixed"/>
+                <field name="priority" optional="hide"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_commission_rules" model="ir.actions.act_window">
+        <field name="name">Commission Rules</field>
+        <field name="res_model">vb.commission.rule</field>
+        <field name="view_mode">tree</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">The default commission applies to every sale</p>
+            <p>Add rules for a seller, a product category, or both. The most specific rule wins: seller + category, then seller, then category.</p>
+        </field>
+    </record>
+    <record id="view_seller_order_form_commission" model="ir.ui.view">
+        <field name="name">vb.seller.order.form.commission</field>
+        <field name="model">vb.seller.order</field>
+        <field name="inherit_id" ref="view_seller_order_form"/>
+        <field name="arch" type="xml">
+            <field name="amount_total" position="after">
+                <field name="amount_commission"/>
+                <field name="amount_earning" class="oe_subtotal_footer_separator"/>
+            </field>
+            <xpath expr="//field[@name='line_ids']/tree/field[@name='price_subtotal']" position="after">
+                <field name="vb_commission_rate"/>
+                <field name="vb_commission_amount"/>
+                <field name="vb_seller_earning"/>
+                <field name="currency_id" column_invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_seller_order_list_commission" model="ir.ui.view">
+        <field name="name">vb.seller.order.list.commission</field>
+        <field name="model">vb.seller.order</field>
+        <field name="inherit_id" ref="view_seller_order_list"/>
+        <field name="arch" type="xml">
+            <field name="amount_total" position="after">
+                <field name="amount_commission" sum="Commission" optional="show"/>
+                <field name="amount_earning" sum="Earnings" optional="show"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_commission_pivot" model="ir.ui.view">
+        <field name="name">sale.order.line.vb.commission.pivot</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Commissions">
+                <field name="vb_seller_id" type="row"/>
+                <field name="price_subtotal" type="measure"/>
+                <field name="vb_commission_amount" type="measure"/>
+                <field name="vb_seller_earning" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_commission_report" model="ir.actions.act_window">
+        <field name="name">Commission Report</field>
+        <field name="res_model">sale.order.line</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="domain">[('vb_seller_order_id', '!=', False), ('vb_line_state', '!=', 'cancelled')]</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_commission_pivot')})]"/>
+    </record>
+    <record id="view_settings_vb_commission" model="ir.ui.view">
+        <field name="name">vb.settings.commission</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="view_settings_vb"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Commission">
+                    <field name="vb_commission_percent"/>
+                    <field name="vb_commission_base"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <menuitem id="menu_commission_report" parent="menu_root" action="action_commission_report" sequence="40"/>
+    <menuitem id="menu_commission_rules" parent="menu_config" action="action_commission_rules" sequence="5"/>
+</odoo>

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_seller_discount" model="product.product">
+        <field name="name">Seller Coupon Discount</field>
+        <field name="type">service</field>
+        <field name="list_price">0</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="False"/>
+    </record>
+
+    <!-- plans -->
+    <record id="view_plan_list" model="ir.ui.view">
+        <field name="name">vb.seller.plan.list</field>
+        <field name="model">vb.seller.plan</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="name"/>
+                <field name="monthly_fee"/>
+                <field name="max_products"/>
+                <field name="commission_percent"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_plans" model="ir.actions.act_window">
+        <field name="name">Seller Plans</field>
+        <field name="res_model">vb.seller.plan</field>
+        <field name="view_mode">tree</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create plans like Free, Silver and Gold</p>
+            <p>Each plan can limit the number of products, set its own commission and charge a monthly fee.</p>
+        </field>
+    </record>
+
+    <!-- coupons -->
+    <record id="view_coupon_list" model="ir.ui.view">
+        <field name="name">vb.seller.coupon.list</field>
+        <field name="model">vb.seller.coupon</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="code"/>
+                <field name="seller_id"/>
+                <field name="percent"/>
+                <field name="min_amount"/>
+                <field name="expiry_date"/>
+                <field name="max_uses"/>
+                <field name="used_count"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_coupons" model="ir.actions.act_window">
+        <field name="name">Seller Coupons</field>
+        <field name="res_model">vb.seller.coupon</field>
+        <field name="view_mode">tree</field>
+    </record>
+
+    <!-- questions -->
+    <record id="view_question_list" model="ir.ui.view">
+        <field name="name">vb.question.list</field>
+        <field name="model">vb.question</field>
+        <field name="arch" type="xml">
+            <tree create="0" decoration-info="state == 'open'">
+                <field name="create_date" string="Date"/>
+                <field name="seller_id"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="question"/>
+                <field name="answer"/>
+                <field name="state" widget="badge"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_question_form" model="ir.ui.view">
+        <field name="name">vb.question.form</field>
+        <field name="model">vb.question</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <sheet>
+                    <group>
+                        <field name="seller_id" readonly="1"/>
+                        <field name="partner_id" readonly="1"/>
+                        <field name="product_id" readonly="1"/>
+                        <field name="question" readonly="1"/>
+                        <field name="answer"/>
+                        <field name="state"/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="action_questions" model="ir.actions.act_window">
+        <field name="name">Customer Questions</field>
+        <field name="res_model">vb.question</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- seller form: plan + low stock -->
+    <record id="view_seller_form_extras" model="ir.ui.view">
+        <field name="name">vb.seller.form.extras</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="view_seller_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Plan &amp; Alerts">
+                    <field name="vb_plan_id"/>
+                    <field name="vb_low_stock_qty"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- fraud flag on the sales order -->
+    <record id="view_sale_order_form_fraud" model="ir.ui.view">
+        <field name="name">sale.order.form.vb.fraud</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger mb-0 d-flex justify-content-between align-items-center" invisible="not vb_fraud_reason">
+                    <span><b>On hold for fraud check.</b> Sellers cannot ship yet. <field name="vb_fraud_reason" class="d-inline"/></span>
+                    <button name="action_vb_clear_fraud" type="object" string="Order is OK, release it" class="btn btn-secondary btn-sm"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_seller_order_form_fraud" model="ir.ui.view">
+        <field name="name">vb.seller.order.form.fraud</field>
+        <field name="model">vb.seller.order</field>
+        <field name="inherit_id" ref="view_seller_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="on_hold" invisible="1"/>
+                <div class="alert alert-warning mb-0" invisible="not on_hold">On hold for a fraud check. Do not ship yet.</div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_settings_vb_extras" model="ir.ui.view">
+        <field name="name">vb.settings.extras</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="view_settings_vb"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Fraud Rules">
+                    <field name="vb_fraud_max_new_customer"/>
+                    <field name="vb_fraud_max_orders_day"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="cron_low_stock" model="ir.cron">
+        <field name="name">Marketplace: low stock alerts</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_low_stock()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="numbercall">-1</field>
+    </record>
+    <record id="cron_bill_plans" model="ir.cron">
+        <field name="name">Marketplace: bill seller plans</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_bill_plans()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">months</field>
+        <field name="numbercall">-1</field>
+    </record>
+
+    <menuitem id="menu_questions" parent="menu_root" action="action_questions" sequence="55"/>
+    <menuitem id="menu_coupons" parent="menu_root" action="action_coupons" sequence="60"/>
+    <menuitem id="menu_plans" parent="menu_config" action="action_plans" sequence="20"/>
+</odoo>
