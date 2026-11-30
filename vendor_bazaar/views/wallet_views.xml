@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_payout_list" model="ir.ui.view">
+        <field name="name">vb.payout.list</field>
+        <field name="model">vb.payout</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'requested'" decoration-muted="state == 'rejected'">
+                <field name="name"/>
+                <field name="create_date" string="Requested On"/>
+                <field name="seller_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="payment_ref" optional="show"/>
+                <field name="date_paid" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'paid'" decoration-warning="state == 'requested'"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_payout_form" model="ir.ui.view">
+        <field name="name">vb.payout.form</field>
+        <field name="model">vb.payout</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'requested'"/>
+                    <button name="action_pay" type="object" string="Mark as Paid" invisible="state not in ('requested', 'approved')"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state not in ('requested', 'approved')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="requested,approved,paid"/>
+                </header>
+                <sheet>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group>
+                            <field name="seller_id" readonly="state != 'requested'"/>
+                            <field name="amount" readonly="state != 'requested'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="payment_ref"/>
+                            <field name="date_paid"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Note for the seller (shown when rejected)"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_payouts" model="ir.actions.act_window">
+        <field name="name">Payouts</field>
+        <field name="res_model">vb.payout</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No payout requests yet</p>
+            <p>Sellers request a payout from their available balance. Earnings become available after the waiting period.</p>
+        </field>
+    </record>
+
+    <record id="report_seller_statement" model="ir.actions.report">
+        <field name="name">Seller Statement</field>
+        <field name="model">res.partner</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">vendor_bazaar.report_seller_statement_doc</field>
+        <field name="print_report_name">'Statement - %s' % (object.seller_shop_name or object.name)</field>
+    </record>
+    <record id="view_seller_form_wallet" model="ir.ui.view">
+        <field name="name">vb.seller.form.wallet</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="view_seller_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/field[@name='image_1920']" position="before">
+                <div class="oe_button_box" name="vb_button_box">
+                    <button name="action_vb_payouts" type="object" class="oe_stat_button" icon="fa-money">
+                        <div class="o_stat_info">
+                            <span class="o_stat_value"><field name="vb_balance"/></span>
+                            <span class="o_stat_text">Available</span>
+                        </div>
+                    </button>
+                </div>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <group string="Wallet">
+                    <field name="vb_balance"/>
+                    <field name="vb_on_hold"/>
+                    <field name="vb_paid"/>
+                    <field name="vb_currency_id" invisible="1"/>
+                </group>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="%(report_seller_statement)d" type="action" string="Statement" invisible="seller_state != 'approved'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <template id="report_seller_statement_doc">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="seller">
+                <t t-call="web.external_layout">
+                    <t t-set="orders" t-value="seller.env['vb.seller.order'].search([('seller_id', '=', seller.id), ('state', '=', 'delivered')])"/>
+                    <div class="page">
+                        <h2>Statement - <t t-out="seller.seller_shop_name or seller.name"/></h2>
+                        <h5 class="mt-4">Delivered orders</h5>
+                        <table class="table table-sm">
+                            <thead><tr><th>Order</th><th>Delivered</th><th class="text-end">Sales</th><th class="text-end">Commission</th><th class="text-end">Earning</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="orders" t-as="o">
+                                    <td t-out="o.name"/>
+                                    <td t-out="o.date_delivered"/>
+                                    <td class="text-end"><span t-field="o.amount_untaxed"/></td>
+                                    <td class="text-end"><span t-field="o.amount_commission"/></td>
+                                    <td class="text-end"><span t-field="o.amount_earning"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h5 class="mt-4">Payouts</h5>
+                        <table class="table table-sm">
+                            <thead><tr><th>Payout</th><th>Status</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="seller.vb_payout_ids" t-as="p">
+                                    <td t-out="p.name"/>
+                                    <td><span t-field="p.state"/></td>
+                                    <td t-out="p.payment_ref or ''"/>
+                                    <td class="text-end"><span t-field="p.amount"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="text-end">On hold: <span t-field="seller.vb_on_hold"/><br/>
+                            Paid out: <span t-field="seller.vb_paid"/><br/>
+                            <b>Available: <span t-field="seller.vb_balance"/></b></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="view_settings_vb_wallet" model="ir.ui.view">
+        <field name="name">vb.settings.wallet</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="view_settings_vb"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Payouts">
+                    <field name="vb_hold_days"/>
+                    <field name="vb_min_payout"/>
+                    <field name="vb_auto_payout"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="cron_monthly_payouts" model="ir.cron">
+        <field name="name">Marketplace: monthly payout requests</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_monthly_payouts()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">months</field>
+    </record>
+
+    <menuitem id="menu_payouts" parent="menu_root" action="action_payouts" sequence="45"/>
+</odoo>

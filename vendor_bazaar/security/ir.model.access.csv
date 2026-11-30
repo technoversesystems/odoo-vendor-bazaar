@@ -1,0 +1,18 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_doc_manager,vb.seller.document manager,model_vb_seller_document,group_marketplace_manager,1,1,1,1
+access_doc_portal,vb.seller.document portal,model_vb_seller_document,base.group_portal,1,0,1,0
+access_deny_wizard,vb.seller.deny.wizard,model_vb_seller_deny_wizard,group_marketplace_manager,1,1,1,1
+access_deny_reason_manager,vb.deny.reason manager,model_vb_deny_reason,group_marketplace_manager,1,1,1,1
+access_deny_reason_user,vb.deny.reason user,model_vb_deny_reason,base.group_user,1,0,0,0
+access_reject_wizard,vb.product.reject.wizard,model_vb_product_reject_wizard,group_marketplace_manager,1,1,1,1
+access_stock_request_manager,vb.stock.request manager,model_vb_stock_request,group_marketplace_manager,1,1,1,1
+access_import_wizard,vb.product.import,model_vb_product_import,group_marketplace_manager,1,1,1,1
+access_seller_order_manager,vb.seller.order manager,model_vb_seller_order,group_marketplace_manager,1,1,1,1
+access_commission_rule_manager,vb.commission.rule manager,model_vb_commission_rule,group_marketplace_manager,1,1,1,1
+access_payout_manager,vb.payout manager,model_vb_payout,group_marketplace_manager,1,1,1,1
+access_review_manager,vb.seller.review manager,model_vb_seller_review,group_marketplace_manager,1,1,1,1
+access_carrier_manager,vb.carrier manager,model_vb_carrier,group_marketplace_manager,1,1,1,1
+access_return_manager,vb.return manager,model_vb_return,group_marketplace_manager,1,1,1,1
+access_plan_manager,vb.seller.plan manager,model_vb_seller_plan,group_marketplace_manager,1,1,1,1
+access_coupon_manager,vb.seller.coupon manager,model_vb_seller_coupon,group_marketplace_manager,1,1,1,1
+access_question_manager,vb.question manager,model_vb_question,group_marketplace_manager,1,1,1,1
