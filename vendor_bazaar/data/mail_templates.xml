@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_seller_approved" model="mail.template">
+        <field name="name">Marketplace: seller approved</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="subject">Your shop {{ object.seller_shop_name }} is approved</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="body_html" type="html">
+            <div>
+                <p>Hello <t t-esc="object.name"/>,</p>
+                <p>Good news: your shop <b><t t-esc="object.seller_shop_name"/></b> is approved. You can now add products from your seller dashboard.</p>
+                <p><a t-att-href="object.get_base_url() + '/seller/' + (object.seller_slug or '')">Open your shop page</a></p>
+            </div>
+        </field>
+    </record>
+    <record id="mail_seller_denied" model="mail.template">
+        <field name="name">Marketplace: seller application declined</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="subject">About your shop application {{ object.seller_shop_name }}</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="body_html" type="html">
+            <div>
+                <p>Hello <t t-esc="object.name"/>,</p>
+                <p>We could not approve your shop <b><t t-esc="object.seller_shop_name"/></b> yet.</p>
+                <p>Reason: <t t-esc="object.seller_deny_reason"/></p>
+                <p>You can update your application and apply again from your account.</p>
+            </div>
+        </field>
+    </record>
+    <record id="reason_docs" model="vb.deny.reason">
+        <field name="name">Documents missing or unclear</field>
+        <field name="text">Please upload a clear copy of your ID card and company / tax registration.</field>
+    </record>
+    <record id="reason_category" model="vb.deny.reason">
+        <field name="name">Products not allowed</field>
+        <field name="text">The products you want to sell are not allowed on this marketplace.</field>
+    </record>
+</odoo>

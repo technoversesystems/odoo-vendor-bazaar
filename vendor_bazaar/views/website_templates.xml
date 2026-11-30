@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="seller_signup" name="Become a Seller">
+        <t t-call="website.layout">
+            <div class="container py-5" style="max-width: 760px">
+                <h1 class="mb-1">Sell on our marketplace</h1>
+                <p class="text-muted mb-4">Open your shop in a few minutes. We review every application and reply by email.</p>
+                <t t-if="partner.is_seller and partner.seller_state == 'pending'">
+                    <div class="alert alert-info">Thank you! Your application for <b t-esc="partner.seller_shop_name"/> is being reviewed.</div>
+                </t>
+                <t t-elif="partner.is_seller and partner.seller_state == 'approved'">
+                    <div class="alert alert-success">Your shop <b t-esc="partner.seller_shop_name"/> is open.
+                        <a t-attf-href="/seller/#{partner.seller_slug}">See your shop page</a></div>
+                </t>
+                <t t-else="">
+                    <div t-if="partner.seller_state == 'denied'" class="alert alert-warning">Your last application was declined:
+                        <t t-esc="partner.seller_deny_reason"/>. You can apply again below.</div>
+                    <div t-if="error" class="alert alert-danger" t-esc="error"/>
+                    <form action="/seller/signup" method="post" enctype="multipart/form-data" class="card card-body">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label">Shop name *</label>
+                                <input name="shop_name" class="form-control" required="1" t-att-value="partner.seller_shop_name"/></div>
+                            <div class="col-md-6"><label class="form-label">Phone *</label>
+                                <input name="phone" class="form-control" required="1" t-att-value="partner.phone"/></div>
+                            <div class="col-md-6"><label class="form-label">Country</label>
+                                <select name="country_id" class="form-select">
+                                    <option value="">-</option>
+                                    <option t-foreach="countries" t-as="c" t-att-value="c.id" t-att-selected="c == partner.country_id" t-esc="c.name"/>
+                                </select></div>
+                            <div class="col-md-6"><label class="form-label">City</label>
+                                <input name="city" class="form-control" t-att-value="partner.city"/></div>
+                            <div class="col-12"><label class="form-label">Tagline</label>
+                                <input name="tagline" class="form-control" maxlength="200" placeholder="Handmade leather goods from Karachi"/></div>
+                            <div class="col-12"><label class="form-label">What will you sell?</label>
+                                <textarea name="description" class="form-control" rows="4"/></div>
+                            <div class="col-md-6"><label class="form-label">ID card / passport</label>
+                                <input type="file" name="doc_id" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div>
+                            <div class="col-md-6"><label class="form-label">Company or tax registration</label>
+                                <input type="file" name="doc_company" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div>
+                            <div class="col-12 form-check ms-1">
+                                <input type="checkbox" name="terms" class="form-check-input" id="vb_terms" required="1"/>
+                                <label class="form-check-label" for="vb_terms">I agree to the marketplace seller terms.</label>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary mt-4">Apply as a seller</button>
+                    </form>
+                </t>
+            </div>
+        </t>
+    </template>
+</odoo>
