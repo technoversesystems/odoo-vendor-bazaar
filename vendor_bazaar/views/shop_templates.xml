@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="seller_stars" name="Seller stars">
+        <span class="text-warning">
+            <t t-foreach="range(1, 6)" t-as="i">
+                <i t-attf-class="fa #{'fa-star' if i &lt;= round(stars) else 'fa-star-o'}"/>
+            </t>
+        </span>
+    </template>
+
+    <!-- "Sold by" on the product page -->
+    <template id="product_sold_by" inherit_id="website_sale.product" name="Sold by seller">
+        <xpath expr="//div[@id='product_details']" position="inside">
+            <t t-set="vb_seller" t-value="product.sudo().vb_seller_id"/>
+            <div t-if="vb_seller and vb_seller.seller_state == 'approved'" class="border rounded p-2 my-3 d-flex align-items-center gap-2">
+                <img t-att-src="'/web/image/res.partner/%s/avatar_128' % vb_seller.id" class="rounded-circle" style="width:36px;height:36px"/>
+                <div>
+                    <div class="small text-muted">Sold by</div>
+                    <a t-attf-href="/seller/#{vb_seller.seller_slug}" class="font-weight-bold" t-out="vb_seller.seller_shop_name or vb_seller.name"/>
+                    <t t-if="vb_seller.vb_review_count">
+                        <t t-set="stars" t-value="vb_seller.vb_rating"/><t t-call="vendor_bazaar.seller_stars"/>
+                        <small class="text-muted">(<t t-out="vb_seller.vb_review_count"/>)</small>
+                    </t>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="seller_list_page" name="Sellers">
+        <t t-call="website.layout">
+            <div class="container py-4">
+                <h1 class="mb-4">Our Sellers</h1>
+                <div class="row g-3">
+                    <div t-foreach="sellers" t-as="s" class="col-6 col-md-4 col-lg-3">
+                        <a t-attf-href="/seller/#{s.seller_slug}" class="card h-100 text-decoration-none text-reset">
+                            <div class="card-body text-center">
+                                <img t-att-src="'/web/image/res.partner/%s/avatar_128' % s.id" class="rounded-circle mb-2" style="width:72px;height:72px"/>
+                                <h5 class="mb-1" t-out="s.seller_shop_name or s.name"/>
+                                <div class="small text-muted mb-1" t-out="s.seller_tagline or ''"/>
+                                <t t-set="stars" t-value="s.vb_rating"/><t t-call="vendor_bazaar.seller_stars"/>
+                                <small class="text-muted">(<t t-out="s.vb_review_count"/>)</small>
+                            </div>
+                        </a>
+                    </div>
+                    <p t-if="not sellers" class="text-muted">No sellers yet.</p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="seller_shop_page" name="Seller Shop">
+        <t t-call="website.layout">
+            <div t-if="seller.seller_banner" class="w-100" t-attf-style="height:240px;background:url('/web/image/res.partner/#{seller.id}/seller_banner') center/cover"/>
+            <div class="container py-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <img t-att-src="'/web/image/res.partner/%s/avatar_128' % seller.id" class="rounded-circle" style="width:80px;height:80px"/>
+                    <div>
+                        <h1 class="mb-0" t-out="seller.seller_shop_name or seller.name"/>
+                        <div class="text-muted" t-out="seller.seller_tagline or ''"/>
+                        <t t-set="stars" t-value="seller.vb_rating"/><t t-call="vendor_bazaar.seller_stars"/>
+                        <small class="text-muted"><t t-out="seller.vb_rating"/> (<t t-out="seller.vb_review_count"/> reviews)</small>
+                        <span t-if="seller.seller_since" class="small text-muted ms-2">Selling since <t t-out="seller.seller_since" t-options="{'widget': 'date', 'format': 'MMM y'}"/></span>
+                    </div>
+                </div>
+                <div t-if="seller.seller_description" class="mb-4" t-out="seller.seller_description"/>
+
+                <h4>Products</h4>
+                <div class="row g-3 mb-5">
+                    <div t-foreach="products" t-as="p" class="col-6 col-md-4 col-lg-3">
+                        <a t-att-href="p.website_url" class="card h-100 text-decoration-none text-reset">
+                            <img t-att-src="'/web/image/product.template/%s/image_512' % p.id" class="card-img-top" style="height:180px;object-fit:contain"/>
+                            <div class="card-body">
+                                <div t-out="p.name"/>
+                                <b t-field="p.list_price" t-options="{'widget': 'monetary', 'display_currency': p.currency_id}"/>
+                            </div>
+                        </a>
+                    </div>
+                    <p t-if="not products" class="text-muted">No products yet.</p>
+                </div>
+
+                <h4>Ask the Seller</h4>
+                <div t-if="request.params.get('asked')" class="alert alert-success">Your question was sent. You will get the answer by email.</div>
+                <form t-if="not request.env.user._is_public()" method="post" t-attf-action="/seller/#{seller.seller_slug}/ask" class="d-flex gap-2 mb-5" style="max-width:560px">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input name="question" class="form-control" placeholder="Your question about a product, delivery..." required="1"/>
+                    <button class="btn btn-outline-primary text-nowrap">Send</button>
+                </form>
+                <p t-else="" class="mb-5"><a t-attf-href="/web/login?redirect=/seller/#{seller.seller_slug}">Log in</a> to ask the seller a question.</p>
+
+                <h4>Reviews</h4>
+                <div t-if="error" class="alert alert-danger" t-out="error"/>
+                <div t-if="message" class="alert alert-success" t-out="message"/>
+                <form t-if="can_review" method="post" class="card card-body mb-3" style="max-width:560px">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <label class="form-label">Your rating</label>
+                    <select name="rating" class="form-select mb-2">
+                        <option value="5">5 - Excellent</option>
+                        <option value="4">4 - Good</option>
+                        <option value="3">3 - Okay</option>
+                        <option value="2">2 - Poor</option>
+                        <option value="1">1 - Bad</option>
+                    </select>
+                    <textarea name="comment" class="form-control mb-2" rows="3" placeholder="How was your order?"/>
+                    <div><button class="btn btn-primary">Post Review</button></div>
+                </form>
+                <div t-foreach="reviews" t-as="r" class="border-bottom py-2">
+                    <t t-set="stars" t-value="r.rating"/><t t-call="vendor_bazaar.seller_stars"/>
+                    <b class="ms-2" t-out="r.partner_id.name"/>
+                    <small class="text-muted ms-2" t-out="r.create_date" t-options="{'widget': 'date'}"/>
+                    <p class="mb-1" t-out="r.comment or ''"/>
+                    <p t-if="r.seller_reply" class="small text-muted ms-3 mb-1"><b>Seller:</b> <t t-out="r.seller_reply"/></p>
+                </div>
+                <p t-if="not reviews" class="text-muted">No reviews yet.</p>
+            </div>
+        </t>
+    </template>
+
+    <!-- seller coupon box on the cart page -->
+    <template id="cart_seller_coupon" inherit_id="website_sale.cart" name="Seller coupon">
+        <xpath expr="//t[@t-call='website_sale.cart_lines']" position="after">
+            <form t-if="website_sale_order and website_sale_order.order_line" method="post" action="/shop/seller_coupon" class="d-flex gap-2 my-3" style="max-width:420px">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <input name="code" class="form-control" placeholder="Seller coupon code"/>
+                <button class="btn btn-secondary text-nowrap">Apply</button>
+            </form>
+            <div t-if="request.params.get('vb_coupon_error')" class="alert alert-warning" t-out="request.params.get('vb_coupon_error')"/>
+        </xpath>
+    </template>
+
+    <!-- backend -->
+    <record id="view_review_list" model="ir.ui.view">
+        <field name="name">vb.seller.review.list</field>
+        <field name="model">vb.seller.review</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom" create="0">
+                <field name="create_date" string="Date" readonly="1"/>
+                <field name="seller_id" readonly="1"/>
+                <field name="partner_id" readonly="1"/>
+                <field name="rating" readonly="1"/>
+                <field name="comment"/>
+                <field name="seller_reply"/>
+                <field name="is_published" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_reviews" model="ir.actions.act_window">
+        <field name="name">Seller Reviews</field>
+        <field name="res_model">vb.seller.review</field>
+        <field name="view_mode">tree</field>
+    </record>
+    <menuitem id="menu_reviews" parent="menu_root" action="action_reviews" sequence="50"/>
+</odoo>

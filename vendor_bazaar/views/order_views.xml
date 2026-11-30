@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_seller_order_list" model="ir.ui.view">
+        <field name="name">vb.seller.order.list</field>
+        <field name="model">vb.seller.order</field>
+        <field name="arch" type="xml">
+            <tree decoration-info="state == 'new'" decoration-muted="state in ('delivered', 'cancelled')">
+                <field name="name"/>
+                <field name="date_order"/>
+                <field name="seller_id"/>
+                <field name="partner_id"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="tracking_ref" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'delivered'" decoration-warning="state == 'new'"/>
+                <field name="currency_id" invisible="1"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_seller_order_form" model="ir.ui.view">
+        <field name="name">vb.seller.order.form</field>
+        <field name="model">vb.seller.order</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_accept" type="object" string="Accept" class="btn-primary" attrs="{'invisible': [('state', '!=', 'new')]}"/>
+                    <button name="action_pack" type="object" string="Packed" attrs="{'invisible': [('state', 'not in', ['new', 'accepted'])]}"/>
+                    <button name="action_ship" type="object" string="Shipped" attrs="{'invisible': [('state', 'not in', ['new', 'accepted', 'packed'])]}"/>
+                    <button name="action_deliver" type="object" string="Delivered" attrs="{'invisible': [('state', '!=', 'shipped')]}"/>
+                    <button name="action_create_invoice" type="object" string="Create Invoice" attrs="{'invisible': ['|', ('invoice_ids', '!=', False), ('state', '=', 'cancelled')]}"/>
+                    <button name="action_cancel" type="object" string="Cancel" attrs="{'invisible': [('state', 'not in', ['new', 'accepted', 'packed'])]}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,accepted,packed,shipped,delivered"/>
+                </header>
+                <sheet>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group>
+                            <field name="seller_id"/>
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="partner_shipping_id"/>
+                        </group>
+                        <group>
+                            <field name="date_order"/>
+                            <field name="carrier_name"/>
+                            <field name="tracking_ref"/>
+                            <field name="invoice_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="1">
+                        <tree>
+                            <field name="product_id"/>
+                            <field name="product_uom_qty"/>
+                            <field name="price_unit"/>
+                            <field name="price_subtotal"/>
+                            <field name="vb_line_state" widget="badge"/>
+                        </tree>
+                    </field>
+                    <group class="oe_subtotal_footer">
+                        <field name="amount_untaxed"/>
+                        <field name="amount_total"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                    <field name="note" placeholder="Note for the seller / customer"/>
+                </sheet>
+                <div class="oe_chatter"><field name="message_follower_ids"/><field name="message_ids"/></div>
+            </form>
+        </field>
+    </record>
+    <record id="view_seller_order_search" model="ir.ui.view">
+        <field name="name">vb.seller.order.search</field>
+        <field name="model">vb.seller.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="seller_id"/>
+                <field name="partner_id"/>
+                <filter name="todo" string="To Ship" domain="[('state', 'in', ('new', 'accepted', 'packed'))]"/>
+                <group><filter name="g_seller" string="Seller" context="{'group_by': 'seller_id'}"/>
+                    <filter name="g_state" string="Status" context="{'group_by': 'state'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_seller_orders" model="ir.actions.act_window">
+        <field name="name">Seller Orders</field>
+        <field name="res_model">vb.seller.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_todo': 1}</field>
+    </record>
+    <record id="view_sale_order_form_vb" model="ir.ui.view">
+        <field name="name">sale.order.form.vb</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_vb_seller_orders" type="object" class="oe_stat_button" icon="fa-truck" attrs="{'invisible': [('vb_seller_order_count', '=', False)]}">
+                    <field name="vb_seller_order_count" widget="statinfo" string="Seller Orders"/>
+                </button>
+            </div>
+            <xpath expr="//header" position="inside">
+                <button name="action_vb_invoice_per_seller" type="object" string="Invoice per Seller" attrs="{'invisible': ['|', ('vb_seller_order_count', '=', False), ('state', '!=', 'sale')]}"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/tree" position="inside">
+                <field name="vb_seller_id" optional="show"/>
+                <field name="vb_line_state" optional="show" widget="badge"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="report_seller_order" model="ir.actions.report">
+        <field name="name">Seller Packing Slip</field>
+        <field name="model">vb.seller.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">vendor_bazaar.report_seller_order_doc</field>
+        <field name="print_report_name">'Packing slip - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_vb_seller_order"/>
+    </record>
+    <template id="report_seller_order_doc">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Packing Slip <t t-out="o.name"/></h2>
+                        <div class="row mb-3">
+                            <div class="col-6"><b>Seller</b><br/><t t-out="o.seller_id.seller_shop_name or o.seller_id.name"/></div>
+                            <div class="col-6"><b>Ship to</b><div t-field="o.partner_shipping_id" t-options="{'widget': 'contact', 'fields': ['address', 'name', 'phone']}"/></div>
+                        </div>
+                        <p>Order <t t-out="o.sale_order_id.name"/> - <t t-out="o.date_order"/><t t-if="o.tracking_ref"> - Tracking <t t-out="o.tracking_ref"/></t></p>
+                        <table class="table table-sm">
+                            <thead><tr><th>Product</th><th class="text-right">Quantity</th><th class="text-right">Amount</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="l">
+                                    <td t-out="l.product_id.display_name"/>
+                                    <td class="text-right" t-out="l.product_uom_qty"/>
+                                    <td class="text-right"><span t-field="l.price_total"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="text-right"><b>Total: <span t-field="o.amount_total"/></b></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <menuitem id="menu_seller_orders" parent="menu_root" action="action_seller_orders" sequence="15"/>
+</odoo>

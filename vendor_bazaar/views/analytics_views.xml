@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_seller_order_graph" model="ir.ui.view">
+        <field name="name">vb.seller.order.graph</field>
+        <field name="model">vb.seller.order</field>
+        <field name="arch" type="xml">
+            <graph string="Marketplace Sales" type="bar" stacked="1">
+                <field name="date_order" interval="month"/>
+                <field name="seller_id"/>
+                <field name="amount_untaxed" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_seller_order_pivot" model="ir.ui.view">
+        <field name="name">vb.seller.order.pivot</field>
+        <field name="model">vb.seller.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Seller Ranking">
+                <field name="seller_id" type="row"/>
+                <field name="date_order" interval="month" type="col"/>
+                <field name="amount_untaxed" type="measure"/>
+                <field name="amount_commission" type="measure"/>
+                <field name="amount_earning" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_marketplace_analytics" model="ir.actions.act_window">
+        <field name="name">Marketplace Analytics</field>
+        <field name="res_model">vb.seller.order</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="domain">[('state', '!=', 'cancelled')]</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('view_seller_order_graph')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_seller_order_pivot')})]"/>
+    </record>
+    <menuitem id="menu_analytics" name="Reporting" parent="menu_root" sequence="80"/>
+    <menuitem id="menu_marketplace_analytics" parent="menu_analytics" action="action_marketplace_analytics" sequence="1"/>
+    <menuitem id="menu_commission_report_reporting" parent="menu_analytics" action="action_commission_report" sequence="2"/>
+</odoo>
