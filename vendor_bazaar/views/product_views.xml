@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_product_form_vb" model="ir.ui.view">
+        <field name="name">product.template.form.vb</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header invisible="not vb_seller_id">
+                <button name="action_vb_submit" type="object" string="Submit for Approval" invisible="not vb_seller_id or vb_state not in ('draft', 'rejected')"/>
+                <button name="action_vb_approve" type="object" string="Approve" class="btn-primary" invisible="vb_state != 'pending'" groups="vendor_bazaar.group_marketplace_manager"/>
+                <button name="action_vb_reject" type="object" string="Reject" invisible="vb_state not in ('pending', 'approved')" groups="vendor_bazaar.group_marketplace_manager"/>
+                    <field name="vb_state" widget="statusbar"/>
+                </header>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Marketplace" name="vb_marketplace">
+                    <group>
+                        <field name="vb_seller_id"/>
+                        <field name="vb_state"/>
+                        <field name="vb_reject_reason" invisible="vb_state != 'rejected'"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_product_list_vb" model="ir.ui.view">
+        <field name="name">product.template.list.vb</field>
+        <field name="model">product.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="vb_state == 'pending'" decoration-danger="vb_state == 'rejected'">
+                <field name="name"/>
+                <field name="default_code"/>
+                <field name="vb_seller_id"/>
+                <field name="list_price"/>
+                <field name="qty_available"/>
+                <field name="is_published" widget="boolean"/>
+                <field name="vb_state" widget="badge" decoration-success="vb_state == 'approved'" decoration-warning="vb_state == 'pending'" decoration-danger="vb_state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_product_search_vb" model="ir.ui.view">
+        <field name="name">product.template.search.vb</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[1]" position="before">
+                <filter name="vb_pending" string="To Approve" domain="[('vb_state', '=', 'pending')]"/>
+                <field name="vb_seller_id"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="action_vb_products" model="ir.actions.act_window">
+        <field name="name">Seller Products</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('vb_seller_id', '!=', False)]</field>
+        <field name="context">{'search_default_vb_pending': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_product_list_vb')})]"/>
+    </record>
+    <record id="view_reject_wizard" model="ir.ui.view">
+        <field name="name">vb.product.reject.wizard.form</field>
+        <field name="model">vb.product.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Product">
+                <group>
+                    <field name="product_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="reason_id"/>
+                    <field name="reason"/>
+                </group>
+                <footer>
+                    <button name="action_reject" type="object" string="Reject and Notify Seller" class="btn-danger"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_stock_request_list" model="ir.ui.view">
+        <field name="name">vb.stock.request.list</field>
+        <field name="model">vb.stock.request</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="state == 'requested'" decoration-muted="state == 'rejected'">
+                <field name="name"/>
+                <field name="create_date"/>
+                <field name="seller_id"/>
+                <field name="product_id"/>
+                <field name="quantity"/>
+                <field name="location_id"/>
+                <field name="state" widget="badge"/>
+                <button name="action_approve" type="object" icon="fa-check" title="Approve" invisible="state != 'requested'"/>
+                <button name="action_reject" type="object" icon="fa-times" title="Reject" invisible="state != 'requested'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_stock_request_form" model="ir.ui.view">
+        <field name="name">vb.stock.request.form</field>
+        <field name="model">vb.stock.request</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'requested'"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state != 'requested'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <h2><field name="name"/></h2>
+                    <group>
+                        <field name="seller_id"/>
+                        <field name="product_id"/>
+                        <field name="quantity"/>
+                        <field name="location_id"/>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_stock_requests" model="ir.actions.act_window">
+        <field name="name">Stock Requests</field>
+        <field name="res_model">vb.stock.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_import_wizard" model="ir.ui.view">
+        <field name="name">vb.product.import.form</field>
+        <field name="model">vb.product.import</field>
+        <field name="arch" type="xml">
+            <form string="Bulk Product Upload">
+                <group>
+                    <field name="seller_id"/>
+                    <field name="csv_file" filename="csv_name"/>
+                    <field name="csv_name" invisible="1"/>
+                    <field name="images_zip"/>
+                </group>
+                <p class="text-muted small">CSV columns: name, price, sku, quantity, category, description, image (file name inside the zip).
+                    Rows with an existing SKU of the seller update that product. Quantities become stock requests.</p>
+                <field name="result" invisible="not result"/>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"/>
+                    <button special="cancel" string="Close"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_product_import" model="ir.actions.act_window">
+        <field name="name">Bulk Upload</field>
+        <field name="res_model">vb.product.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="view_settings_vb_products" model="ir.ui.view">
+        <field name="name">vb.settings.products</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="view_settings_vb"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Products and stock">
+                    <field name="vb_auto_approve_products"/>
+                    <field name="vb_auto_approve_stock"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="reason_product_photos" model="vb.deny.reason">
+        <field name="name">Photos or description missing</field>
+        <field name="text">Please add clear photos and a full description, then submit again.</field>
+        <field name="scope">product</field>
+    </record>
+    <menuitem id="menu_products" parent="menu_root" action="action_vb_products" sequence="20"/>
+    <menuitem id="menu_stock_requests" parent="menu_root" action="action_stock_requests" sequence="25"/>
+    <menuitem id="menu_import" parent="menu_root" action="action_product_import" sequence="30"/>
+</odoo>

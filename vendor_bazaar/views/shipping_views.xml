@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_seller_shipping" model="product.product">
+        <field name="name">Seller Shipping</field>
+        <field name="type">service</field>
+        <field name="list_price">0</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="False"/>
+    </record>
+
+    <record id="view_carrier_list" model="ir.ui.view">
+        <field name="name">vb.carrier.list</field>
+        <field name="model">vb.carrier</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="tracking_url" placeholder="https://www.example.com/track?id={ref}"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_carriers" model="ir.actions.act_window">
+        <field name="name">Carriers</field>
+        <field name="res_model">vb.carrier</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_seller_form_shipping" model="ir.ui.view">
+        <field name="name">vb.seller.form.shipping</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="view_seller_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Shipping &amp; Returns">
+                    <group>
+                        <field name="vb_shipping_fee"/>
+                        <field name="vb_free_shipping_over"/>
+                    </group>
+                    <group>
+                        <field name="vb_handling_days"/>
+                        <field name="vb_return_days"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_seller_order_form_shipping" model="ir.ui.view">
+        <field name="name">vb.seller.order.form.shipping</field>
+        <field name="model">vb.seller.order</field>
+        <field name="inherit_id" ref="view_seller_order_form"/>
+        <field name="arch" type="xml">
+            <field name="date_order" position="after">
+                <field name="ship_by"/>
+                <field name="is_late" invisible="not is_late" widget="boolean_toggle" readonly="1"/>
+            </field>
+            <field name="tracking_ref" position="after">
+                <field name="tracking_url" widget="url" invisible="not tracking_url"/>
+            </field>
+            <field name="note" position="before">
+                <field name="return_ids" invisible="not return_ids" readonly="1">
+                    <list>
+                        <field name="name"/>
+                        <field name="line_id"/>
+                        <field name="quantity"/>
+                        <field name="refund_amount"/>
+                        <field name="state" widget="badge"/>
+                    </list>
+                </field>
+            </field>
+        </field>
+    </record>
+    <record id="view_seller_order_list_shipping" model="ir.ui.view">
+        <field name="name">vb.seller.order.list.shipping</field>
+        <field name="model">vb.seller.order</field>
+        <field name="inherit_id" ref="view_seller_order_list"/>
+        <field name="arch" type="xml">
+            <field name="date_order" position="after">
+                <field name="ship_by" optional="show"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_seller_order_search_shipping" model="ir.ui.view">
+        <field name="name">vb.seller.order.search.shipping</field>
+        <field name="model">vb.seller.order</field>
+        <field name="inherit_id" ref="view_seller_order_search"/>
+        <field name="arch" type="xml">
+            <filter name="todo" position="after">
+                <filter name="late" string="Late" domain="[('is_late', '=', True)]"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="view_return_list" model="ir.ui.view">
+        <field name="name">vb.return.list</field>
+        <field name="model">vb.return</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'requested'" decoration-muted="state in ('refunded', 'rejected')">
+                <field name="name"/>
+                <field name="create_date" string="Date"/>
+                <field name="seller_order_id"/>
+                <field name="seller_id"/>
+                <field name="partner_id"/>
+                <field name="line_id"/>
+                <field name="quantity"/>
+                <field name="refund_amount" sum="Total"/>
+                <field name="state" widget="badge"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_return_form" model="ir.ui.view">
+        <field name="name">vb.return.form</field>
+        <field name="model">vb.return</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'requested'"/>
+                    <button name="action_received" type="object" string="Item Received" invisible="state != 'approved'"/>
+                    <button name="action_refund" type="object" string="Refund" class="btn-primary" invisible="state not in ('approved', 'received')"
+                            confirm="A credit note will be created for the customer. Continue?"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state not in ('requested', 'approved')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="requested,approved,received,refunded"/>
+                </header>
+                <sheet>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group>
+                            <field name="seller_order_id" readonly="state != 'requested'"/>
+                            <field name="line_id" readonly="state != 'requested'"/>
+                            <field name="quantity" readonly="state != 'requested'"/>
+                        </group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="seller_id"/>
+                            <field name="refund_amount"/>
+                            <field name="seller_amount"/>
+                            <field name="credit_note_id"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="reason"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_returns" model="ir.actions.act_window">
+        <field name="name">Returns</field>
+        <field name="res_model">vb.return</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_returns" parent="menu_root" action="action_returns" sequence="20"/>
+    <menuitem id="menu_carriers" parent="menu_config" action="action_carriers" sequence="15"/>
+</odoo>
